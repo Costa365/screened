@@ -10,3 +10,14 @@ services:
       - SECRET_KEY=${SECRET_KEY}
       - DATABASE_URL=sqlite:////app/data/screened.db
     restart: unless-stopped
+
+  mcp-screened:
+    build: ./mcp-server
+    ports:
+      - "8081:8000"
+    environment:
+      - SCREENED_API_URL=http://screened:8000
+      - MCP_TIMEZONE=${MCP_TIMEZONE:-UTC}
+    depends_on:
+      - screened
+    restart: unless-stopped
