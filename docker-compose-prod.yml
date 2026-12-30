@@ -15,6 +15,22 @@ services:
       - default
     restart: unless-stopped
 
+  mcp-screened:
+    build: ./mcp-server
+    expose:
+      - "8000"
+    environment:
+      - SCREENED_API_URL=http://screened:8000
+      - MCP_ALLOWED_HOSTS=mcp-screened.costa365.site
+      - MCP_TIMEZONE=${MCP_TIMEZONE:-UTC}
+      - VIRTUAL_HOST=mcp-screened.costa365.site
+      - VIRTUAL_PORT=8000
+    networks:
+      - default
+    depends_on:
+      - screened
+    restart: unless-stopped
+
 networks:
   default:
     external: true

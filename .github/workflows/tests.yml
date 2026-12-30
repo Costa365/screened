@@ -28,6 +28,27 @@ jobs:
           cd backend
           pytest -v
 
+  mcp-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          cd mcp-server
+          pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: |
+          cd mcp-server
+          pytest -v
+
   frontend-build:
     runs-on: ubuntu-latest
 
@@ -57,3 +78,6 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t screened .
+
+      - name: Build MCP server image
+        run: docker build -t mcp-screened ./mcp-server

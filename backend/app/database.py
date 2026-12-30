@@ -29,6 +29,7 @@ def get_db():
 
 
 def init_db():
+    from app.models.api_key import ApiKey  # noqa: F401
     from app.models.movie import Movie
     from app.models.user import User  # noqa: F401
 

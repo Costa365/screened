@@ -23,6 +23,22 @@ jobs:
       - name: Run ruff
         run: ruff check .
 
+  mcp-lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp-server
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ruff
+        run: pip install ruff==0.4.4
+      - name: Run ruff
+        run: ruff check .
+
   frontend-lint:
     runs-on: ubuntu-latest
     defaults:

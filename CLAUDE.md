@@ -20,6 +20,7 @@ Key files:
 - `app/database.py` - SQLAlchemy engine and session setup
 - `app/models/user.py` - User SQLAlchemy model (email, password_hash)
 - `app/models/movie.py` - Movie SQLAlchemy model (scoped to user via user_id FK)
+- `app/models/api_key.py` - API key SQLAlchemy model (stores a hash, never the key)
 - `app/routers/` - API endpoint handlers
 - `app/services/tmdb.py` - TMDB API client
 - `app/services/csv_import.py` - CSV parsing logic
@@ -39,6 +40,20 @@ Key files:
 - `src/pages/` - Page components
 - `src/pages/MoviesPage.tsx` - Main movies page with client-side search filtering and view mode switching
 - `src/utils/exportCsv.ts` - CSV export helper for title, year, and optional watched_on
+
+### MCP server (Python)
+- **Location**: `mcp-server/`, with its own dependencies and Docker image (the MCP SDK needs a newer pydantic than the backend)
+- **Entry point**: `mcp-server/screened_mcp/server.py` (tools and ASGI app)
+- **Data access**: calls the Screened REST API with the caller's API key, never the database
+
+Key files:
+- `screened_mcp/auth.py` - API key check. It must not publish OAuth metadata, or Claude starts a sign-in flow that doesn't exist
+- `screened_mcp/client.py` - Screened API client
+- `screened_mcp/films.py` - Tool result types and film filtering
+
+### Authentication dependencies
+- `get_current_user` accepts login tokens only. Use it by default.
+- `get_user_or_api_key` also accepts API keys. Use it only on endpoints the MCP server needs.
 
 ## Common Tasks
 
@@ -60,6 +75,9 @@ docker run --rm -v $(pwd)/backend:/app -w /app screened-screened pytest -v
 
 # Or locally with venv
 cd backend && pytest -v
+
+# MCP server
+cd mcp-server && pip install -r requirements-dev.txt && pytest -v
 ```
 
 ### Database changes
@@ -74,6 +92,9 @@ cd backend && pytest -v
 | `TMDB_API_KEY` | TMDB API key | (required for search) |
 | `SECRET_KEY` | JWT signing key | dev default |
 | `DATABASE_URL` | SQLite path | `sqlite:///./data/screened.db` |
+| `SCREENED_API_URL` | Screened address used by the MCP server | `http://localhost:8000` |
+| `MCP_ALLOWED_HOSTS` | Hostnames the MCP server answers to | `localhost:*,127.0.0.1:*` |
+| `MCP_TIMEZONE` | Time zone for "today" in the MCP server | `UTC` |
 
 ## Code Style
 
@@ -89,19 +110,23 @@ Backend tests use pytest with FastAPI TestClient:
 - `tests/test_auth.py` - Authentication tests
 - `tests/test_movies.py` - Movie CRUD tests
 - `tests/test_csv_import.py` - CSV parsing tests
+- `tests/test_api_keys.py` - API key tests, including which endpoints refuse keys
 
 Tests use an in-memory SQLite database and override settings.
+
+MCP server tests in `mcp-server/tests/` call the tools over HTTP against a fake Screened API.
 
 ## Docker
 
 - `Dockerfile` - Multi-stage build (frontend build → Python runtime)
 - `docker-compose.yml` - Production configuration
 - Port 8080 exposed, maps to internal 8000
+- `mcp-server/Dockerfile` - MCP server image, on port 8081 locally
 - `data/` volume persists SQLite database
 
 ## CI/CD
 
 GitHub Actions workflow in `.github/workflows/tests.yml`:
-- Runs backend pytest
+- Runs backend and MCP server pytest
 - Builds frontend
-- Builds Docker image
+- Builds both Docker images
