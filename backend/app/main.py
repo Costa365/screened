@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.database import init_db
-from app.routers import auth, import_csv, movies, tmdb
+from app.routers import api_keys, auth, import_csv, movies, tmdb
 
 app = FastAPI(title="Screened API", version="1.0.0")
 
@@ -21,6 +21,7 @@ app.add_middleware(
 
 # Include routers
 app.include_router(auth.router)
+app.include_router(api_keys.router)
 app.include_router(movies.router)
 app.include_router(tmdb.router)
 app.include_router(import_csv.router)

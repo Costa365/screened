@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session
 
 from app import database
@@ -23,6 +23,7 @@ def test_add_watched_on_to_existing_database(monkeypatch, tmp_path):
         """)
 
     database.init_db()
+    assert inspect(engine).has_table("api_keys")
     with Session(engine) as db:
         movie = db.get(Movie, 1)
         assert movie.title == "The Matrix"

@@ -10,6 +10,7 @@ from app.config import Settings, get_settings
 from app.database import get_db
 from app.models.user import User as UserModel
 from app.schemas.auth import LoginRequest, RegisterRequest, Token, User
+from app.services.api_keys import KEY_PREFIX, get_user_for_key
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -52,6 +53,29 @@ async def get_current_user(
     if user is None:
         raise credentials_exception
 
+    return user
+
+
+async def get_user_or_api_key(
+    token: str = Depends(oauth2_scheme),
+    settings: Settings = Depends(get_settings),
+    db: Session = Depends(get_db),
+) -> UserModel:
+    """Accept a login token or an API key.
+
+    Use this only on endpoints that API keys are meant to reach. get_current_user
+    refuses API keys, so other endpoints stay closed to them.
+    """
+    if not token.startswith(KEY_PREFIX):
+        return await get_current_user(token, settings, db)
+
+    user = get_user_for_key(token, db)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid API key",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 
@@ -116,5 +140,5 @@ async def login_json(
 
 
 @router.get("/me", response_model=User)
-async def get_me(current_user: UserModel = Depends(get_current_user)):
+async def get_me(current_user: UserModel = Depends(get_user_or_api_key)):
     return current_user

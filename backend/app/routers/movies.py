@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.movie import Movie as MovieModel
 from app.models.user import User as UserModel
-from app.routers.auth import get_current_user
+from app.routers.auth import get_current_user, get_user_or_api_key
 from app.schemas.movie import Movie, MovieCreate, MovieUpdate
 
 router = APIRouter(prefix="/api/movies", tags=["movies"])
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/movies", tags=["movies"])
 @router.get("", response_model=list[Movie])
 def list_movies(
     db: Session = Depends(get_db),
-    current_user: UserModel = Depends(get_current_user)
+    current_user: UserModel = Depends(get_user_or_api_key)
 ):
     movies = db.query(MovieModel).filter(
         MovieModel.user_id == current_user.id
@@ -27,7 +27,7 @@ def list_movies(
 def create_movie(
     movie: MovieCreate,
     db: Session = Depends(get_db),
-    current_user: UserModel = Depends(get_current_user)
+    current_user: UserModel = Depends(get_user_or_api_key)
 ):
     # Get the next position for this user
     max_position = db.query(func.max(MovieModel.position)).filter(
@@ -55,7 +55,7 @@ def update_movie(
     movie_id: int,
     movie_update: MovieUpdate,
     db: Session = Depends(get_db),
-    current_user: UserModel = Depends(get_current_user)
+    current_user: UserModel = Depends(get_user_or_api_key)
 ):
     db_movie = db.query(MovieModel).filter(
         MovieModel.id == movie_id,
