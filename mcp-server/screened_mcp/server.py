@@ -17,6 +17,7 @@ from screened_mcp.auth import ApiKeyMiddleware, get_api_key
 from screened_mcp.client import ScreenedClient, ScreenedError
 from screened_mcp.config import Settings, get_settings
 from screened_mcp.films import Film, FilmCandidate, LogResult, WatchedFilms, find_films
+from screened_mcp.inputs import IsoDate, ReadableMCPServer
 
 INSTRUCTIONS = """\
 Screened is the user's personal log of films they have watched.
@@ -68,7 +69,7 @@ def film_fields(details: dict[str, Any]) -> dict[str, Any]:
 
 
 def create_mcp(client: ScreenedClient, settings: Settings) -> MCPServer:
-    mcp = MCPServer("Screened", instructions=INSTRUCTIONS)
+    mcp = ReadableMCPServer("Screened", instructions=INSTRUCTIONS)
 
     def today() -> date:
         return datetime.now(settings.mcp_timezone).date()
@@ -83,8 +84,12 @@ def create_mcp(client: ScreenedClient, settings: Settings) -> MCPServer:
         query: Annotated[
             str | None, Field(description="Part of a title. Leave out to list every film.")
         ] = None,
-        watched_since: Annotated[date | None, Field(description="Earliest watched date.")] = None,
-        watched_until: Annotated[date | None, Field(description="Latest watched date.")] = None,
+        watched_since: Annotated[
+            IsoDate | None, Field(description="Earliest watched date, as YYYY-MM-DD.")
+        ] = None,
+        watched_until: Annotated[
+            IsoDate | None, Field(description="Latest watched date, as YYYY-MM-DD.")
+        ] = None,
         limit: Annotated[int, Field(ge=1, le=100)] = 20,
     ) -> WatchedFilms:
         """Find films in the user's watched log, most recently watched first.
@@ -133,7 +138,7 @@ def create_mcp(client: ScreenedClient, settings: Settings) -> MCPServer:
         ctx: Context,
         tmdb_id: TmdbId,
         watched_on: Annotated[
-            date | None, Field(description="Date watched. Defaults to today.")
+            IsoDate | None, Field(description="Date watched, as YYYY-MM-DD. Defaults to today.")
         ] = None,
         date_unknown: Annotated[
             bool, Field(description="Log the film without a date, if the user doesn't know it.")
@@ -191,7 +196,9 @@ def create_mcp(client: ScreenedClient, settings: Settings) -> MCPServer:
     async def update_film(
         ctx: Context,
         movie_id: MovieId,
-        watched_on: Annotated[date | None, Field(description="Corrected watched date.")] = None,
+        watched_on: Annotated[
+            IsoDate | None, Field(description="Corrected watched date, as YYYY-MM-DD.")
+        ] = None,
         clear_watched_on: Annotated[
             bool, Field(description="Remove the watched date, making it unknown.")
         ] = False,

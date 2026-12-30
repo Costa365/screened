@@ -50,6 +50,7 @@ Key files:
 - `screened_mcp/auth.py` - API key check. It must not publish OAuth metadata, or Claude starts a sign-in flow that doesn't exist
 - `screened_mcp/client.py` - Screened API client
 - `screened_mcp/films.py` - Tool result types and film filtering
+- `screened_mcp/inputs.py` - Date input type (YYYY-MM-DD only) and readable errors for bad input
 
 ### Authentication dependencies
 - `get_current_user` accepts login tokens only. Use it by default.
