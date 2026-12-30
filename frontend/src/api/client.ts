@@ -122,7 +122,43 @@ export const api = {
     });
     return handleResponse(response);
   },
+
+  async listApiKeys(): Promise<ApiKey[]> {
+    const response = await fetch(`${API_BASE}/api-keys`, {
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  async createApiKey(name: string): Promise<ApiKeyCreated> {
+    const response = await fetch(`${API_BASE}/api-keys`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    return handleResponse(response);
+  },
+
+  async revokeApiKey(id: number): Promise<void> {
+    const response = await fetch(`${API_BASE}/api-keys/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
 };
+
+export interface ApiKey {
+  id: number;
+  name: string;
+  prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+export interface ApiKeyCreated extends ApiKey {
+  key: string;
+}
 
 export interface Movie {
   id: number;

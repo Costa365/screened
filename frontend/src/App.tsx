@@ -5,6 +5,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { MoviesPage } from './pages/MoviesPage';
 import { ImportPage } from './pages/ImportPage';
 import { ImdbPage } from './pages/ImdbPage';
+import { ApiKeysPage } from './pages/ApiKeysPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -59,6 +60,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <ImportPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/api-keys"
+        element={
+          <ProtectedRoute>
+            <ApiKeysPage />
           </ProtectedRoute>
         }
       />

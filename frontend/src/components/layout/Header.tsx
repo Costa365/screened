@@ -36,6 +36,7 @@ export function Header() {
               <Link to="/" className={navLinkClass('/')}>Movies</Link>
               <Link to="/import" className={navLinkClass('/import')}>Import</Link>
               <button onClick={handleExport} className="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white">Export</button>
+              <Link to="/api-keys" className={navLinkClass('/api-keys')}>API Keys</Link>
             </nav>
             <div className="flex items-center space-x-4">
               <span className="text-gray-400 text-sm flex items-center gap-1.5">
@@ -81,6 +82,9 @@ export function Header() {
             <button onClick={() => { handleExport(); setMenuOpen(false); }} className={`block w-full text-left px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white`}>
               Export
             </button>
+            <Link to="/api-keys" className={`block ${navLinkClass('/api-keys')}`} onClick={() => setMenuOpen(false)}>
+              API Keys
+            </Link>
             <div className="border-t border-gray-700 mt-2 pt-2 px-3 flex items-center justify-between">
               <span className="text-gray-400 text-sm truncate flex items-center gap-1.5">
                 <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
