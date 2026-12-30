@@ -29,6 +29,11 @@ class FakeScreened:
         self.movies = []
         self.down = False
         self.requests = []
+        self.failures = []
+
+    def fail(self, method, path, failure, times=1, after_saving=False):
+        """Answer the next matching requests with an exception type or a response."""
+        self.failures += [(method, path, failure, after_saving)] * times
 
     def add(self, title, watched_on=None, tmdb_id=1, year=2000, added_at="2024-01-01T10:00:00"):
         movie = {
@@ -46,6 +51,20 @@ class FakeScreened:
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
+        for index, (method, path, failure, after_saving) in enumerate(self.failures):
+            if request.method == method and request.url.path == path:
+                del self.failures[index]
+                if after_saving:
+                    self.respond(request)
+                if isinstance(failure, httpx.Response):
+                    return failure
+                raise failure("failed", request=request)
+        return self.respond(request)
+
+    def count(self, method, path):
+        return sum(r.method == method and r.url.path == path for r in self.requests)
+
+    def respond(self, request: httpx.Request) -> httpx.Response:
         if self.down:
             raise httpx.ConnectError("down", request=request)
         if request.headers["authorization"] != f"Bearer {KEY}":

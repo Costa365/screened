@@ -1,3 +1,4 @@
+import httpx
 import pytest
 
 from tests.conftest import KEY
@@ -32,6 +33,26 @@ async def test_unreachable_screened_gives_503(http, screened):
     async with http(headers={**ACCEPT, "Authorization": f"Bearer {KEY}"}) as client:
         assert (await client.post("/mcp", json=LIST_TOOLS)).status_code == 503
         assert (await client.get("/health")).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        httpx.ConnectTimeout,
+        httpx.ReadTimeout,
+        httpx.RemoteProtocolError,
+        httpx.Response(502, text="Bad gateway"),
+        httpx.Response(200, text="<html></html>"),
+    ],
+)
+async def test_failed_key_check_gives_503_then_recovers(http, screened, failure):
+    screened.fail("GET", "/api/auth/me", failure, times=2)
+    async with http(headers={**ACCEPT, "Authorization": f"Bearer {KEY}"}) as client:
+        response = await client.post("/mcp", json=LIST_TOOLS)
+        assert response.status_code == 503
+        assert "Try again later" in response.text or "502" in response.text
+        screened.failures.clear()
+        assert (await client.post("/mcp", json=LIST_TOOLS)).status_code == 200
 
 
 async def test_unknown_host_is_refused(http):

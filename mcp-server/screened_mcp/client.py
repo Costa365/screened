@@ -2,6 +2,18 @@ from typing import Any
 
 import httpx
 
+# Screened is on the same network, so connecting is quick or not going to happen.
+TIMEOUT = httpx.Timeout(15, connect=3)
+
+# The request never reached Screened, so it can't have changed anything.
+NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
+
+UNREACHABLE = "Screened can't be reached right now. Try again later."
+MAYBE_SAVED = (
+    "Screened didn't confirm the change, so it may or may not have been saved. Check the entry "
+    "with find_watched_films before trying again."
+)
+
 
 class ScreenedError(Exception):
     """A Screened API call failed. The message is safe to show to the model."""
@@ -19,25 +31,44 @@ class ScreenedClient:
         self._transport = transport
 
     async def _request(self, method: str, path: str, api_key: str, **kwargs: Any) -> Any:
+        is_read = method == "GET"
         try:
-            async with httpx.AsyncClient(
-                base_url=self._base_url, transport=self._transport, timeout=15
-            ) as http:
-                response = await http.request(
-                    method, path, headers={"Authorization": f"Bearer {api_key}"}, **kwargs
-                )
+            response = await self._send(method, path, api_key, retry=is_read, **kwargs)
+        except NOT_SENT as exc:
+            raise ScreenedError(UNREACHABLE) from exc
         except httpx.HTTPError as exc:
-            raise ScreenedError("Screened can't be reached right now. Try again later.") from exc
+            raise ScreenedError(UNREACHABLE if is_read else MAYBE_SAVED) from exc
 
         if response.status_code == 401:
             raise InvalidKeyError("The Screened API key is invalid or has been revoked.")
         if response.status_code == 404:
             raise ScreenedError("Screened has no entry with that ID.")
+        if response.is_server_error and not is_read:
+            raise ScreenedError(MAYBE_SAVED)
         if response.is_error:
             if path.startswith("/api/tmdb/"):
                 raise ScreenedError("The TMDB lookup failed. Check the ID, or try again later.")
             raise ScreenedError(f"Screened returned an error (HTTP {response.status_code}).")
-        return response.json()
+        try:
+            return response.json()
+        except ValueError as exc:
+            message = "Screened sent an unexpected reply. Try again later."
+            raise ScreenedError(message if is_read else MAYBE_SAVED) from exc
+
+    async def _send(
+        self, method: str, path: str, api_key: str, retry: bool, **kwargs: Any
+    ) -> httpx.Response:
+        headers = {"Authorization": f"Bearer {api_key}"}
+        async with httpx.AsyncClient(
+            base_url=self._base_url, transport=self._transport, timeout=TIMEOUT
+        ) as http:
+            try:
+                return await http.request(method, path, headers=headers, **kwargs)
+            except httpx.TransportError as exc:
+                # After a read timeout the caller has waited long enough already.
+                if not retry or isinstance(exc, httpx.ReadTimeout):
+                    raise
+                return await http.request(method, path, headers=headers, **kwargs)
 
     async def check_key(self, api_key: str) -> None:
         await self._request("GET", "/api/auth/me", api_key)
